@@ -1,19 +1,10 @@
 # bellcheck-action
 
-Planned GitHub Action that runs [Bellcheck](https://github.com/bellcheck-org/bellcheck) on a Soroban repository and uploads the SARIF report to GitHub code scanning.
+GitHub Action that runs [Bellcheck](https://github.com/bellcheck-org/bellcheck) on a Soroban repository, writes a SARIF 2.1.0 report, and uploads it to GitHub code scanning.
 
-> **Status:** planned for after the POC. This repository has no `action.yml` yet on purpose: we do not publish an action before it runs.
+Bellcheck finds Stellar Protocol 28 and 30 migration pitfalls: a `MuxedAddress` used as a storage key (BELL001), a plain `Address` destination that rejects `W` addresses (BELL002), soroban-sdk and stellar-cli version mismatches (BELL005), and a custom account `__check_auth` with no external executable reference arm (BELL004).
 
-## Planned interface
-
-| Input | Default | Purpose |
-|---|---|---|
-| `path` | `.` | Crate or workspace to scan. |
-| `fail-on` | `error` | Exit code 1 when a finding has this severity or higher: `error`, `warn` or `never`. |
-| `stellar-cli-version` | empty (detect) | Passed to `bellcheck scan --stellar-cli`. |
-| `sarif-file` | `bellcheck.sarif` | Where the SARIF 2.1.0 report is written. |
-
-## Planned usage
+## Usage
 
 ```yaml
 name: Bellcheck
@@ -29,14 +20,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: bellcheck-org/bellcheck-action@v1
+      - uses: bellcheck-org/bellcheck-action@main
         with:
           path: contracts
           fail-on: error
 ```
 
-The action will run `bellcheck scan --format sarif --output <sarif-file>`, leave the file for `github/codeql-action/upload-sarif`, and return the Bellcheck exit code.
+The action installs the `bellcheck` binary from the Bellcheck repository with `cargo install`, runs `bellcheck scan`, uploads the SARIF file to GitHub code scanning, and returns the Bellcheck exit code.
 
-## Why it is separate
+Rust and Cargo must be on the runner. GitHub-hosted `ubuntu-latest` runners have them. If you use a smaller runner, add `dtolnay/rust-toolchain@stable` before this action.
 
-GitHub Actions work better in their own repository, so others can reference `bellcheck-org/bellcheck-action@v1` with version tags. The Bellcheck tool, its fixtures and the recorded testnet evidence live in [bellcheck](https://github.com/bellcheck-org/bellcheck).
+## Inputs
+
+| Input | Default | Purpose |
+|---|---|---|
+| `path` | `.` | Crate or workspace to scan. |
+| `fail-on` | `error` | Exit code 1 when a finding has this severity or higher: `error`, `warn` or `never`. |
+| `stellar-cli-version` | empty (detect) | Passed to `bellcheck scan --stellar-cli`. Empty means run `stellar` on PATH if present. |
+| `sarif-file` | `bellcheck.sarif` | Where the SARIF report is written. |
+| `upload-sarif` | `true` | Upload the SARIF file to GitHub code scanning. Needs `security-events: write`. |
+
+## Outputs
+
+| Output | Purpose |
+|---|---|
+| `exit-code` | Exit code from `bellcheck scan`: `0` clean, `1` findings at or above `fail-on`, `2` usage error, `3` internal error. |
+
+## Notes
+
+- The action builds the tool from the Bellcheck repository on each run. Pin `@main` or a commit SHA. A release binary would be faster, but the tool is a proof of concept and has no release yet.
+- The scan is offline. It reads Rust source and `Cargo.lock` in the checked-out repository. It never builds or runs the scanned code.
+- The `bellcheck chain` command reads a deployed contract over Stellar RPC. The action does not run it.
+- BELL002 is a name-based review prompt, not proof of a bug. Treat warnings as questions.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE).

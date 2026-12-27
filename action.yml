@@ -1,0 +1,71 @@
+name: Bellcheck
+description: Find Stellar Protocol 28 and 30 migration pitfalls in Soroban contracts, with a SARIF report
+author: bellcheck-org
+
+branding:
+  icon: alert-triangle
+  color: purple
+
+inputs:
+  path:
+    description: Crate or workspace to scan
+    required: false
+    default: "."
+  fail-on:
+    description: "Exit code 1 when a finding has this severity or higher: error, warn or never"
+    required: false
+    default: "error"
+  stellar-cli-version:
+    description: "stellar-cli version for BELL005 (for example 30.0.1). Empty means detect stellar on PATH"
+    required: false
+    default: ""
+  sarif-file:
+    description: Where to write the SARIF 2.1.0 report
+    required: false
+    default: "bellcheck.sarif"
+  upload-sarif:
+    description: Upload the SARIF report to GitHub code scanning (needs security-events write permission)
+    required: false
+    default: "true"
+
+outputs:
+  exit-code:
+    description: Exit code from bellcheck scan (0 clean, 1 findings, 2 usage error, 3 internal error)
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Install Bellcheck
+      shell: bash
+      run: cargo install --locked --git https://github.com/bellcheck-org/bellcheck --branch main bellcheck-cli
+
+    - name: Run Bellcheck
+      id: scan
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        FAIL_ON: ${{ inputs.fail-on }}
+        STELLAR_CLI_VERSION: ${{ inputs.stellar-cli-version }}
+        SARIF_FILE: ${{ inputs.sarif-file }}
+      run: |
+        args=(scan "$INPUT_PATH" --format sarif --output "$SARIF_FILE" --fail-on "$FAIL_ON")
+        if [ -n "$STELLAR_CLI_VERSION" ]; then
+          args+=(--stellar-cli "$STELLAR_CLI_VERSION")
+        fi
+        code=0
+        bellcheck "${args[@]}" || code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF
+      if: inputs.upload-sarif == 'true' && hashFiles(inputs.sarif-file) != ''
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+
+    - name: Fail on findings or errors
+      if: steps.scan.outputs.exit-code != '0'
+      shell: bash
+      env:
+        EXIT_CODE: ${{ steps.scan.outputs.exit-code }}
+      run: exit "$EXIT_CODE"
