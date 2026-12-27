@@ -56,3 +56,11 @@ Rust and Cargo must be on the runner. GitHub-hosted `ubuntu-latest` runners have
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
+
+## Testing a change
+
+The [example workflow](.github/workflows/example.yml) runs the local action on a pinned Soroban deposit contract. It expects one BELL002 warning. Upload is disabled to keep deliberate fixture findings out of code scanning. To test a workflow change locally, generate the same report and run the workflow’s jq check.
+
+```sh
+bellcheck scan ../bellcheck-fixtures/fixtures/contracts/bell002_broken --stellar-cli 30.0.1 --format sarif --output bellcheck.sarif --fail-on never
+```

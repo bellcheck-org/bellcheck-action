@@ -1,19 +1,31 @@
-name: Example
-
+name: Check SARIF against Soroban fixtures
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  security-events: write
 
 jobs:
   bellcheck:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: bellcheck-org/bellcheck-fixtures
+          ref: c4389cae111ad24bfa54202097466f455701b3a0
+          path: samples
+          persist-credentials: false
       - uses: ./
         with:
-          path: .
+          path: samples/fixtures/contracts/bell002_broken
+          stellar-cli-version: "30.0.1"
           fail-on: never
           upload-sarif: "false"
+      - name: Verify the expected migration warning
+        run: |
+          jq -e '.version == "2.1.0" and
+            ([.runs[].results[] | [.ruleId, .level]] == [["BELL002", "warning"]])' bellcheck.sarif
