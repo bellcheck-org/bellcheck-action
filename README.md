@@ -2,7 +2,7 @@
 
 GitHub Action that runs [Bellcheck](https://github.com/bellcheck-org/bellcheck) on a Soroban repository, writes a SARIF 2.1.0 report, and uploads it to GitHub code scanning.
 
-Bellcheck finds Stellar Protocol 28 and 30 migration pitfalls: a `MuxedAddress` used as a storage key (BELL001), a plain `Address` destination that rejects `W` addresses (BELL002), soroban-sdk and stellar-cli version mismatches (BELL005), and a custom account `__check_auth` with no external executable reference arm (BELL004).
+Bellcheck finds Stellar Protocol 28 and 30 migration pitfalls: a `MuxedAddress` used as a storage key (BELL001), a plain `Address` destination that rejects `W` addresses (BELL002), a `MuxedAddress::id()` read where the base may be a contract (BELL003), a custom account `__check_auth` with no external executable reference arm (BELL004), and soroban-sdk and stellar-cli version mismatches (BELL005).
 
 ## Usage
 
@@ -51,7 +51,7 @@ Rust and Cargo must be on the runner. GitHub-hosted `ubuntu-latest` runners have
 - The action builds the tool from the Bellcheck repository on each run. Use `@v1` for the current release, or pin a commit SHA for a fixed version. The `v1` tag follows the latest 1.x change. A release binary would be faster, but the tool is a proof of concept and has no release yet.
 - The scan is offline. It reads Rust source and `Cargo.lock` in the checked-out repository. It never builds or runs the scanned code.
 - The `bellcheck chain` command reads a deployed contract over Stellar RPC. The action does not run it.
-- BELL002 is a name-based review prompt, not proof of a bug. Treat warnings as questions.
+- BELL002 and BELL003 are review prompts, not proof of a bug. Treat warnings as questions.
 
 ## License
 
