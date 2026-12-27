@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: bellcheck-org/bellcheck-action@main
+      - uses: bellcheck-org/bellcheck-action@v1
         with:
           path: contracts
           fail-on: error
@@ -48,7 +48,7 @@ Rust and Cargo must be on the runner. GitHub-hosted `ubuntu-latest` runners have
 
 ## Notes
 
-- The action builds the tool from the Bellcheck repository on each run. Pin `@main` or a commit SHA. A release binary would be faster, but the tool is a proof of concept and has no release yet.
+- The action builds the tool from the Bellcheck repository on each run. Use `@v1` for the current release, or pin a commit SHA for a fixed version. The `v1` tag follows the latest 1.x change. A release binary would be faster, but the tool is a proof of concept and has no release yet.
 - The scan is offline. It reads Rust source and `Cargo.lock` in the checked-out repository. It never builds or runs the scanned code.
 - The `bellcheck chain` command reads a deployed contract over Stellar RPC. The action does not run it.
 - BELL002 is a name-based review prompt, not proof of a bug. Treat warnings as questions.
