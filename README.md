@@ -2,6 +2,8 @@
 
 GitHub Action that runs [Bellcheck](https://github.com/bellcheck-org/bellcheck) on a Soroban repository, writes a SARIF 2.1.0 report, and uploads it to GitHub code scanning.
 
+Landing page and sample report: <https://bellcheck-org.github.io/bellcheck/>. Testnet evidence and contract IDs: [`docs/EVIDENCE.md`](https://github.com/bellcheck-org/bellcheck/blob/main/docs/EVIDENCE.md).
+
 Bellcheck finds Stellar Protocol 28 and 30 migration pitfalls: a `MuxedAddress` used as a storage key (BELL001), a plain `Address` destination that rejects `W` addresses (BELL002), a `MuxedAddress::id()` read where the base may be a contract (BELL003), a custom account `__check_auth` with no external executable reference arm (BELL004), and soroban-sdk and stellar-cli version mismatches (BELL005).
 
 ## Usage
